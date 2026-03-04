@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Java Quest — Level Up Your Code</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&family=Exo+2:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a14;
+    --panel: #111122;
+    --border: #1e1e3a;
+    --accent: #00f5d4;
+    --accent2: #f72585;
+    --accent3: #ffd60a;
+    --accent4: #7209b7;
+    --text: #e0e0f0;
+    --muted: #5a5a7a;
+    --locked: #1a1a2e;
+    --week1: #00b4d8;
+    --week2: #7209b7;
+    --week3: #f72585;
+    --week4: #ffd60a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* Stars background */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 45%, rgba(0,245,212,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 20%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 70%, rgba(247,37,133,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 80%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 30%, rgba(0,245,212,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 75%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 55%, rgba(255,214,10,0.2) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 50px 20px 30px;
+    position: relative;
+  }
+
+  .game-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(20px, 4vw, 36px);
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,245,212,0.6), 0 0 40px rgba(0,245,212,0.3);
+    letter-spacing: 2px;
+    line-height: 1.5;
+    animation: titlePulse 3s ease-in-out infinite;
+  }
+
+  @keyframes titlePulse {
+    0%, 100% { text-shadow: 0 0 20px rgba(0,245,212,0.6), 0 0 40px rgba(0,245,212,0.3); }
+    50% { text-shadow: 0 0 30px rgba(0,245,212,0.9), 0 0 60px rgba(0,245,212,0.5), 0 0 80px rgba(0,245,212,0.2); }
+  }
+
+  .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    margin-top: 12px;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .xp-bar-container {
+    margin: 30px auto;
+    max-width: 500px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px 20px;
+  }
+
+  .xp-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: var(--accent3);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .xp-track {
+    background: var(--border);
+    height: 12px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent4));
+    width: 0%;
+    transition: width 1s ease;
+    box-shadow: 0 0 10px rgba(0,245,212,0.5);
+  }
+
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .stat-chip {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    padding: 8px 14px;
+    border-radius: 3px;
+    border: 1px solid;
+  }
+
+  .stat-chip.days { border-color: var(--week1); color: var(--week1); }
+  .stat-chip.xp { border-color: var(--accent3); color: var(--accent3); }
+  .stat-chip.hrs { border-color: var(--accent2); color: var(--accent2); }
+
+  /* WEEK SELECTOR */
+  .week-tabs {
+    display: flex;
+    gap: 8px;
+    margin: 40px 0 24px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .week-tab {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 10px 16px;
+    border: 2px solid;
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    border-radius: 3px;
+  }
+
+  .week-tab[data-week="1"] { border-color: var(--week1); color: var(--week1); }
+  .week-tab[data-week="2"] { border-color: var(--week2); color: var(--week2); }
+  .week-tab[data-week="3"] { border-color: var(--week3); color: var(--week3); }
+  .week-tab[data-week="4"] { border-color: var(--week4); color: var(--week4); }
+
+  .week-tab.active[data-week="1"] { background: rgba(0,180,216,0.15); box-shadow: 0 0 15px rgba(0,180,216,0.3); }
+  .week-tab.active[data-week="2"] { background: rgba(114,9,183,0.15); box-shadow: 0 0 15px rgba(114,9,183,0.3); }
+  .week-tab.active[data-week="3"] { background: rgba(247,37,133,0.15); box-shadow: 0 0 15px rgba(247,37,133,0.3); }
+  .week-tab.active[data-week="4"] { background: rgba(255,214,10,0.15); box-shadow: 0 0 15px rgba(255,214,10,0.3); }
+
+  /* WEEK HEADER */
+  .week-header {
+    display: none;
+    border: 1px solid;
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .week-header.visible { display: block; }
+
+  .week-header[data-week="1"] { border-color: rgba(0,180,216,0.4); background: rgba(0,180,216,0.05); }
+  .week-header[data-week="2"] { border-color: rgba(114,9,183,0.4); background: rgba(114,9,183,0.05); }
+  .week-header[data-week="3"] { border-color: rgba(247,37,133,0.4); background: rgba(247,37,133,0.05); }
+  .week-header[data-week="4"] { border-color: rgba(255,214,10,0.4); background: rgba(255,214,10,0.05); }
+
+  .week-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .week-header[data-week="1"] .week-name { color: var(--week1); }
+  .week-header[data-week="2"] .week-name { color: var(--week2); }
+  .week-header[data-week="3"] .week-name { color: var(--week3); }
+  .week-header[data-week="4"] .week-name { color: var(--week4); }
+
+  .week-desc {
+    font-size: 14px;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    line-height: 1.6;
+  }
+
+  .week-badge {
+    position: absolute;
+    right: 24px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 40px;
+    opacity: 0.3;
+  }
+
+  /* DAYS GRID */
+  .days-grid {
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .days-grid.visible { display: flex; }
+
+  /* DAY CARD */
+  .day-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+  }
+
+  .day-card:hover { transform: translateX(4px); }
+  .day-card[data-week="1"]:hover { box-shadow: -4px 0 0 var(--week1), 0 4px 20px rgba(0,180,216,0.15); }
+  .day-card[data-week="2"]:hover { box-shadow: -4px 0 0 var(--week2), 0 4px 20px rgba(114,9,183,0.15); }
+  .day-card[data-week="3"]:hover { box-shadow: -4px 0 0 var(--week3), 0 4px 20px rgba(247,37,133,0.15); }
+  .day-card[data-week="4"]:hover { box-shadow: -4px 0 0 var(--week4), 0 4px 20px rgba(255,214,10,0.15); }
+
+  .day-card.completed {
+    border-color: rgba(0,245,212,0.3);
+    background: rgba(0,245,212,0.03);
+  }
+
+  .day-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+  }
+
+  .day-number {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    padding: 6px 10px;
+    border-radius: 3px;
+    min-width: 60px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .day-card[data-week="1"] .day-number { background: rgba(0,180,216,0.2); color: var(--week1); border: 1px solid rgba(0,180,216,0.3); }
+  .day-card[data-week="2"] .day-number { background: rgba(114,9,183,0.2); color: var(--week2); border: 1px solid rgba(114,9,183,0.3); }
+  .day-card[data-week="3"] .day-number { background: rgba(247,37,133,0.2); color: var(--week3); border: 1px solid rgba(247,37,133,0.3); }
+  .day-card[data-week="4"] .day-number { background: rgba(255,214,10,0.2); color: var(--week4); border: 1px solid rgba(255,214,10,0.3); }
+
+  .day-info { flex: 1; }
+
+  .day-title {
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.5px;
+  }
+
+  .day-subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .day-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .xp-badge {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: var(--accent3);
+    padding: 4px 8px;
+    border: 1px solid rgba(255,214,10,0.3);
+    border-radius: 2px;
+    background: rgba(255,214,10,0.05);
+    white-space: nowrap;
+  }
+
+  .complete-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    padding: 5px 10px;
+    border: 1px solid var(--muted);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+
+  .complete-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .day-card.completed .complete-btn { border-color: var(--accent); color: var(--accent); background: rgba(0,245,212,0.1); }
+
+  /* EXPANDED CONTENT */
+  .day-content {
+    display: none;
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--border);
+    margin-top: 0;
+    animation: slideDown 0.3s ease;
+  }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .day-card.expanded .day-content { display: block; }
+
+  .content-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  @media (max-width: 600px) {
+    .content-grid { grid-template-columns: 1fr; }
+  }
+
+  .content-block {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px;
+  }
+
+  .content-block h4 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .day-card[data-week="1"] .content-block h4 { color: var(--week1); }
+  .day-card[data-week="2"] .content-block h4 { color: var(--week2); }
+  .day-card[data-week="3"] .content-block h4 { color: var(--week3); }
+  .day-card[data-week="4"] .content-block h4 { color: var(--week4); }
+
+  .content-block ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .content-block ul li {
+    font-size: 13px;
+    color: var(--text);
+    padding: 4px 0;
+    padding-left: 16px;
+    position: relative;
+    line-height: 1.5;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .content-block ul li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--muted);
+  }
+
+  .challenge-box {
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 4px;
+    border-left: 3px solid var(--accent3);
+    background: rgba(255,214,10,0.04);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+
+  .challenge-box strong {
+    color: var(--accent3);
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 14px 20px;
+    border-radius: 4px;
+    box-shadow: 0 0 20px rgba(0,245,212,0.3);
+    z-index: 10000;
+    transform: translateX(200px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+    max-width: 280px;
+    line-height: 1.8;
+  }
+
+  .toast.show { transform: translateX(0); opacity: 1; }
+
+  /* FOOTER */
+  .footer-note {
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 50px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border);
+    line-height: 2;
+  }
+
+  .pixel-divider {
+    text-align: center;
+    color: var(--border);
+    font-size: 12px;
+    letter-spacing: 4px;
+    margin: 8px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="game-title">☕ JAVA QUEST</div>
+    <div class="subtitle">// 28-day skill progression system · 2 hrs/day</div>
+
+    <div class="xp-bar-container">
+      <div class="xp-label">
+        <span>PROGRESS</span>
+        <span id="xpText">0 / 2800 XP</span>
+      </div>
+      <div class="xp-track">
+        <div class="xp-fill" id="xpFill"></div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-chip days">⚔ <span id="daysCompleted">0</span> / 28 DAYS</div>
+      <div class="stat-chip xp">★ <span id="xpCount">0</span> XP EARNED</div>
+      <div class="stat-chip hrs">⏱ <span id="hrsCount">0</span> HRS LOGGED</div>
+    </div>
+  </header>
+
+  <div class="week-tabs">
+    <button class="week-tab active" data-week="1" onclick="showWeek(1)">WEEK 1 · FOUNDATIONS</button>
+    <button class="week-tab" data-week="2" onclick="showWeek(2)">WEEK 2 · OOP MASTERY</button>
+    <button class="week-tab" data-week="3" onclick="showWeek(3)">WEEK 3 · ADVANCED JAVA</button>
+    <button class="week-tab" data-week="4" onclick="showWeek(4)">WEEK 4 · REAL WORLD</button>
+  </div>
+
+  <!-- WEEK HEADERS -->
+  <div class="week-header visible" data-week="1">
+    <div class="week-name">WEEK 1 — CORE REFRESH</div>
+    <div class="week-desc">Solidify your basics, sharpen syntax, and rebuild muscle memory.<br>Topics: Variables · Control Flow · Arrays · Strings · Methods</div>
+    <div class="week-badge">🗡</div>
+  </div>
+  <div class="week-header" data-week="2">
+    <div class="week-name">WEEK 2 — OOP MASTERY</div>
+    <div class="week-desc">Level up with object-oriented thinking. Build real class hierarchies.<br>Topics: Classes · Inheritance · Polymorphism · Interfaces · Generics</div>
+    <div class="week-badge">🛡</div>
+  </div>
+  <div class="week-header" data-week="3">
+    <div class="week-name">WEEK 3 — ADVANCED JAVA</div>
+    <div class="week-desc">Unlock powerful Java features used in real applications.<br>Topics: Collections · Streams · Lambdas · Exception Handling · File I/O</div>
+    <div class="week-badge">⚡</div>
+  </div>
+  <div class="week-header" data-week="4">
+    <div class="week-name">WEEK 4 — BUILD & SHIP</div>
+    <div class="week-desc">Apply everything. Build projects that belong in your portfolio.<br>Topics: Multithreading · JDBC · Design Patterns · Testing · Mini Projects</div>
+    <div class="week-badge">🚀</div>
+  </div>
+
+  <!-- DAYS -->
+  <div class="days-grid visible" id="week1-days"></div>
+  <div class="days-grid" id="week2-days"></div>
+  <div class="days-grid" id="week3-days"></div>
+  <div class="days-grid" id="week4-days"></div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="container">
+  <div class="footer-note">
+    ◈ Click any day card to expand the full lesson plan ◈<br>
+    ◈ Mark days complete to track your XP progress ◈<br>
+    <br>
+    <span style="color: var(--accent3)">// 2 HRS DAILY · 28 DAYS · ONE JAVA DEVELOPER</span>
+  </div>
+</div>
+
+<script>
+const days = [
+  // WEEK 1
+  {
+    week: 1, day: 1, xp: 100,
+    title: "Boot Camp — Java Fundamentals",
+    subtitle: "Data types · Variables · Operators · Type casting",
+    learn: ["Primitive types: int, long, float, double, char, boolean", "String is an object, not a primitive", "Autoboxing and unboxing (int ↔ Integer)", "Type casting: widening vs narrowing", "Operators: arithmetic, relational, logical, bitwise"],
+    practice: ["Write a program that converts temperature: Celsius ↔ Fahrenheit", "Demonstrate all type casting scenarios with output", "Calculate area of 3 shapes using correct types"],
+    challenge: "Mini Boss: Build a 'Personal Info Printer' — take 5 different variable types and print a formatted bio card to console."
+  },
+  {
+    week: 1, day: 2, xp: 100,
+    title: "Flow Control Arena",
+    subtitle: "if/else · switch · ternary · pattern matching",
+    learn: ["if, else-if, else chains — when to use each", "switch statement vs switch expression (Java 14+)", "Ternary operator for clean one-liners", "Short-circuit evaluation in && and ||", "Nested conditions — when to refactor"],
+    practice: ["FizzBuzz with switch expression", "Grade calculator using nested if-else", "Day-of-week printer using enhanced switch"],
+    challenge: "Mini Boss: Build a text-based 'Rock Paper Scissors' game — 1 round, using only control flow (no arrays yet)."
+  },
+  {
+    week: 1, day: 3, xp: 100,
+    title: "Loop Legion",
+    subtitle: "for · while · do-while · break · continue",
+    learn: ["Classic for loop anatomy — init, condition, update", "while vs do-while — when each makes sense", "Enhanced for-each loop", "break and continue with labels", "Nested loops and their complexity"],
+    practice: ["Print multiplication table (10x10)", "Count digits and sum of digits in a number", "Print all prime numbers up to 100"],
+    challenge: "Mini Boss: Draw a hollow diamond pattern with loops. Then a spiral number pattern for bonus XP."
+  },
+  {
+    week: 1, day: 4, xp: 100,
+    title: "Array Dungeon",
+    subtitle: "1D arrays · 2D arrays · Arrays utility class",
+    learn: ["Array declaration, initialization, and default values", "Iterating with index vs for-each", "Arrays.sort(), Arrays.fill(), Arrays.copyOf()", "2D arrays: row-column navigation", "Common array algorithms: linear search, reverse"],
+    practice: ["Find max, min, and average in an int array", "Matrix addition of two 3x3 arrays", "Remove duplicates from an array (without collections)"],
+    challenge: "Mini Boss: Implement Bubble Sort and Selection Sort from scratch. Print the array state after each pass."
+  },
+  {
+    week: 1, day: 5, xp: 100,
+    title: "String Sorcery",
+    subtitle: "String methods · StringBuilder · String.format",
+    learn: ["String immutability and the String pool", "Key methods: length, charAt, substring, indexOf, replace, split, trim", "String comparison: == vs .equals() vs .equalsIgnoreCase()", "StringBuilder for mutable string building", "String.format() and printf formatting"],
+    practice: ["Count vowels and consonants in a sentence", "Reverse words in a sentence (not the chars)", "Check if a string is a palindrome"],
+    challenge: "Mini Boss: Build a 'Caesar Cipher' — encrypt and decrypt a message by shifting each letter by N positions."
+  },
+  {
+    week: 1, day: 6, xp: 100,
+    title: "Method Workshop",
+    subtitle: "Methods · Parameters · Overloading · Recursion",
+    learn: ["Method signatures: access modifier, return type, params", "Pass by value — Java ALWAYS passes by value", "Method overloading — same name, different params", "Varargs (...) for flexible parameter lists", "Recursion: base case + recursive case"],
+    practice: ["Overloaded 'area()' method for circle, rectangle, triangle", "Recursive fibonacci and factorial", "Power function using recursion"],
+    challenge: "Mini Boss: Implement Binary Search recursively. Then solve the Tower of Hanoi for 3 disks with recursive output."
+  },
+  {
+    week: 1, day: 7, xp: 100,
+    title: "BOSS WEEK — Week 1 Gauntlet",
+    subtitle: "Build a complete console application from scratch",
+    learn: ["Review: spot your weak areas from Days 1-6", "Plan before coding — write pseudocode first", "Clean code: meaningful names, single responsibility", "Edge case handling with proper input validation", "Console I/O with Scanner"],
+    practice: ["Debug 5 given buggy Java programs", "Write unit tests for methods written this week", "Refactor messy code into clean methods"],
+    challenge: "BOSS BATTLE: Build a console-based 'Student Report Card' system — add students, enter marks for 5 subjects, auto-calculate grade & GPA, display a formatted report. No collections yet — use arrays!"
+  },
+
+  // WEEK 2
+  {
+    week: 2, day: 8, xp: 100,
+    title: "Class Constructs",
+    subtitle: "Classes · Constructors · this · static vs instance",
+    learn: ["Class anatomy: fields, constructors, methods", "Constructor overloading and constructor chaining with this()", "this keyword — reference vs method call", "static fields and methods — class-level vs instance-level", "final fields and blank finals"],
+    practice: ["Create a BankAccount class with deposit/withdraw/balance", "Book class with multiple constructors", "Counter class using static field"],
+    challenge: "Mini Boss: Create a 'Car' class with fuel management — fill up, drive (reduces fuel), check if can travel a distance."
+  },
+  {
+    week: 2, day: 9, xp: 100,
+    title: "Encapsulation Fortress",
+    subtitle: "Access modifiers · Getters/Setters · Records",
+    learn: ["private, protected, public, package-private rules", "Why encapsulation matters — data integrity", "Getters and setters — and when NOT to use them", "Immutable objects — design for safety", "Java Records (Java 16+) for clean data classes"],
+    practice: ["Refactor previous classes to be properly encapsulated", "Create an immutable Money class", "Create a Point record and use it"],
+    challenge: "Mini Boss: Design a 'Password Manager' entry class — fields must be private, password must be validated on set (min 8 chars, 1 number)."
+  },
+  {
+    week: 2, day: 10, xp: 100,
+    title: "Inheritance Kingdom",
+    subtitle: "extends · super · method overriding · instanceof",
+    learn: ["Inheritance hierarchy design — IS-A relationship", "super() constructor call rules (must be first)", "Method overriding vs method hiding (static)", "@Override annotation — always use it", "instanceof operator and pattern matching instanceof"],
+    practice: ["Animal → Dog/Cat/Bird hierarchy with sound()", "Shape → Circle/Rectangle/Triangle with area()", "Employee → Manager/Developer with salary logic"],
+    challenge: "Mini Boss: Build a 'Vehicle Fleet' system — Vehicle base, Car/Truck/Motorcycle subclasses. Each has fuel efficiency, and a travel(km) method that calculates fuel used."
+  },
+  {
+    week: 2, day: 11, xp: 100,
+    title: "Polymorphism Power",
+    subtitle: "Runtime polymorphism · Abstract classes · Covariance",
+    learn: ["Compile-time vs runtime polymorphism", "Abstract classes — when to choose over interfaces", "Abstract methods — contract enforcement", "Upcasting and downcasting safely", "Covariant return types in overriding"],
+    practice: ["Draw system with abstract Shape.draw()", "Payment system with abstract Payment.process()", "Sort objects using polymorphic compareTo"],
+    challenge: "Mini Boss: Build a 'Notification System' — abstract Notification class with send(). Email, SMS, Push subclasses. A NotificationService sends to a list of Notification objects."
+  },
+  {
+    week: 2, day: 12, xp: 100,
+    title: "Interface Realm",
+    subtitle: "Interfaces · default/static methods · Functional interfaces",
+    learn: ["Interface vs abstract class — the real decision guide", "Multiple interface implementation", "default methods in interfaces (Java 8+)", "static and private methods in interfaces (Java 9+)", "Functional interfaces and @FunctionalInterface"],
+    practice: ["Comparable and Comparator implementations", "Custom Printable, Saveable interfaces", "Flyable interface with default method"],
+    challenge: "Mini Boss: Design a 'Plugin System' — define a Plugin interface with execute(), getName(), getVersion(). Create 3 plugin implementations. A PluginLoader runs them all."
+  },
+  {
+    week: 2, day: 13, xp: 100,
+    title: "Generics Guild",
+    subtitle: "Generic classes · methods · bounded wildcards",
+    learn: ["Why generics? Type safety without casting", "Generic class syntax: class Box<T>", "Generic methods: <T> T method(T param)", "Bounded type parameters: <T extends Number>", "Wildcards: ? extends T vs ? super T (PECS rule)"],
+    practice: ["Generic Pair<A,B> class", "Generic Stack<T> implementation", "Generic utility method: max(T a, T b) with Comparable bound"],
+    challenge: "Mini Boss: Build a type-safe generic 'Repository<T, ID>' with add, findById, findAll, remove. Use it with both Student and Product types."
+  },
+  {
+    week: 2, day: 14, xp: 100,
+    title: "BOSS WEEK 2 — OOP Architect",
+    subtitle: "Design a multi-class system with all OOP principles",
+    learn: ["SOLID principles — understand each one", "Favor composition over inheritance", "UML basics — class diagrams in your head", "Code smell detection — long methods, god classes", "Refactoring patterns"],
+    practice: ["Identify violations of OOP in given code", "Refactor a monolithic class into proper hierarchy", "Draw a class diagram for your solution"],
+    challenge: "BOSS BATTLE: Build a 'Library Management System' — Book, Member, Loan entities. Members can borrow/return books. Track overdue loans. Use inheritance, interfaces, generics, and encapsulation throughout."
+  },
+
+  // WEEK 3
+  {
+    week: 3, day: 15, xp: 100,
+    title: "Collections Citadel",
+    subtitle: "List · Set · Map · Queue — when to use what",
+    learn: ["Collection hierarchy overview", "ArrayList vs LinkedList — performance tradeoffs", "HashSet vs TreeSet vs LinkedHashSet", "HashMap vs TreeMap vs LinkedHashMap", "ArrayDeque as Stack and Queue"],
+    practice: ["Frequency counter with HashMap", "Remove duplicates preserving order with LinkedHashSet", "Priority queue of tasks by urgency"],
+    challenge: "Mini Boss: Build a 'Word Frequency Analyzer' — read a paragraph, count each word, display top 5 most common words using Map + sorting."
+  },
+  {
+    week: 3, day: 16, xp: 100,
+    title: "Iterator & Comparator Combat",
+    subtitle: "Iterating collections · Sorting · Comparable vs Comparator",
+    learn: ["Iterator pattern — hasNext/next/remove", "ListIterator for bidirectional traversal", "Collections.sort() with Comparator", "Comparable for natural ordering", "Chaining comparators with thenComparing()"],
+    practice: ["Sort students by GPA, then by name", "Custom iterator for a range", "Sort map entries by value"],
+    challenge: "Mini Boss: Create an 'Employee Directory' — sort employees by department, then salary descending, then name alphabetically using chained Comparators."
+  },
+  {
+    week: 3, day: 17, xp: 100,
+    title: "Lambda Launchpad",
+    subtitle: "Lambda expressions · Method references · Functional interfaces",
+    learn: ["Lambda syntax evolution: block → expression → method ref", "java.util.function: Predicate, Function, Consumer, Supplier, BiFunction", "Method references: static, instance, constructor", "Effectively final variables in lambdas", "Composing functions with andThen, compose, negate"],
+    practice: ["Replace all anonymous classes with lambdas", "Predicate chain to filter a list", "Function composition pipeline"],
+    challenge: "Mini Boss: Build a configurable 'Data Validator' system using Predicate composition — validate that a string is non-null, non-empty, min length 5, and contains no spaces."
+  },
+  {
+    week: 3, day: 18, xp: 100,
+    title: "Streams Stronghold",
+    subtitle: "Stream API · filter · map · collect · reduce",
+    learn: ["Stream pipeline: source → intermediate → terminal", "filter, map, flatMap, distinct, sorted, limit, skip", "Terminal ops: collect, forEach, count, reduce, findFirst", "Collectors: toList, toSet, groupingBy, joining, counting", "Parallel streams — when and when NOT to use"],
+    practice: ["Filter products by price, map to names, collect to list", "Group students by grade using groupingBy", "Find average salary by department"],
+    challenge: "Mini Boss: Given a list of transactions (id, amount, category, date): find top 3 highest transactions per category using Streams only — no loops allowed."
+  },
+  {
+    week: 3, day: 19, xp: 100,
+    title: "Exception Exception!",
+    subtitle: "Checked · Unchecked · Custom exceptions · try-with-resources",
+    learn: ["Exception hierarchy: Throwable → Error/Exception", "Checked vs unchecked — design philosophy", "try-catch-finally execution order with returns", "Multi-catch and exception chaining (initCause/cause)", "Custom exceptions with context data", "try-with-resources for AutoCloseable"],
+    practice: ["Custom InsufficientFundsException with amount info", "Retry logic with exception handling", "Convert checked to unchecked wrapper"],
+    challenge: "Mini Boss: Build a 'Safe Calculator' — handles division by zero, invalid input, overflow. All errors wrapped in a custom CalculationException with the expression that failed."
+  },
+  {
+    week: 3, day: 20, xp: 100,
+    title: "File I/O Force",
+    subtitle: "Files API · Readers/Writers · NIO.2 · Serialization",
+    learn: ["java.nio.file.Files and Path — the modern way", "BufferedReader/BufferedWriter for text files", "Reading all lines vs streaming lines", "Serialization with ObjectOutputStream (and its dangers)", "JSON overview — why Java developers use libraries"],
+    practice: ["Read a CSV file and parse into objects", "Write objects to a text file and read back", "List all files in a directory matching a pattern"],
+    challenge: "Mini Boss: Build a 'Personal Journal' — write entries to a file with timestamps, read back all entries, and search entries by keyword."
+  },
+  {
+    week: 3, day: 21, xp: 100,
+    title: "BOSS WEEK 3 — Stream Wizard",
+    subtitle: "Master all Week 3 topics in a combined challenge",
+    learn: ["Optional<T> — eliminate NullPointerException", "Optional: map, flatMap, orElse, orElseThrow, ifPresent", "Review Stream APIs with complex pipelines", "Defensive programming patterns", "Code review checklist for modern Java"],
+    practice: ["Replace null checks with Optional throughout old code", "Complex stream pipeline: read file → parse → filter → transform → write", "Exception handling in stream pipelines"],
+    challenge: "BOSS BATTLE: Build a 'Sales Report Generator' — read sales data from a CSV, parse it, use Streams to compute: total revenue, top product, revenue by region, monthly trend. Write results to a formatted report file."
+  },
+
+  // WEEK 4
+  {
+    week: 4, day: 22, xp: 100,
+    title: "Multithreading Mayhem",
+    subtitle: "Threads · Runnable · synchronization · ExecutorService",
+    learn: ["Thread lifecycle: NEW, RUNNABLE, BLOCKED, WAITING, TERMINATED", "Runnable vs Callable (returns value)", "synchronized keyword — method vs block", "volatile keyword for visibility guarantee", "ExecutorService and thread pools — why raw threads are bad"],
+    practice: ["Producer-consumer with wait/notify", "Thread-safe counter with synchronized", "Submit 10 tasks to a thread pool"],
+    challenge: "Mini Boss: Build a 'Parallel File Processor' — use ExecutorService to process 5 text files concurrently, count words in each, then combine results."
+  },
+  {
+    week: 4, day: 23, xp: 100,
+    title: "Concurrency Tools",
+    subtitle: "java.util.concurrent · atomic · locks · CompletableFuture",
+    learn: ["AtomicInteger, AtomicLong for lock-free counters", "ReentrantLock vs synchronized — when to use Lock", "ConcurrentHashMap vs synchronized HashMap", "CompletableFuture for async programming", "thenApply, thenCompose, allOf, exceptionally"],
+    practice: ["Rate limiter using AtomicInteger", "Async fetch + transform with CompletableFuture", "Concurrent word frequency counter"],
+    challenge: "Mini Boss: Simulate an async order processing pipeline — receive order, validate (async), charge (async), ship (async). Use CompletableFuture chain."
+  },
+  {
+    week: 4, day: 24, xp: 100,
+    title: "Design Patterns Dojo",
+    subtitle: "Creational · Structural · Behavioral patterns",
+    learn: ["Singleton — thread-safe lazy initialization", "Builder — for complex object creation", "Factory Method and Abstract Factory", "Observer pattern — event systems", "Strategy pattern — interchangeable algorithms"],
+    practice: ["Builder pattern for a complex HTTP Request object", "Observer pattern for event system", "Strategy for multiple sorting algorithms"],
+    challenge: "Mini Boss: Build a 'Notification Dispatcher' using Observer pattern — multiple subscribers (Email, SMS, Push), filter by notification type, strategy for formatting."
+  },
+  {
+    week: 4, day: 25, xp: 100,
+    title: "Testing Territory",
+    subtitle: "JUnit 5 · assertions · mocking with Mockito basics",
+    learn: ["JUnit 5 annotations: @Test, @BeforeEach, @AfterAll, @ParameterizedTest", "Assertions: assertEquals, assertTrue, assertThrows, assertAll", "Test naming conventions — describe behavior", "Test coverage mindset — what to test and what not to", "Mocking overview with Mockito — when you need it"],
+    practice: ["Unit test all classes from Week 1 Day 6", "Parameterized tests for edge cases", "Test exception throwing scenarios"],
+    challenge: "Mini Boss: Write a full test suite for the BankAccount class — cover all methods, edge cases (negative deposit, overdraft), and exception scenarios. Aim for 100% line coverage."
+  },
+  {
+    week: 4, day: 26, xp: 100,
+    title: "Database Bridge — JDBC",
+    subtitle: "JDBC · PreparedStatement · Connection pooling",
+    learn: ["JDBC workflow: DriverManager → Connection → Statement → ResultSet", "PreparedStatement vs Statement — SQL injection prevention", "Transaction management: commit, rollback, savepoints", "Connection pooling — why every real app needs it", "ResultSet navigation and type mapping"],
+    practice: ["CRUD operations for a Student table", "Transaction: transfer money between accounts atomically", "Batch insert for performance"],
+    challenge: "Mini Boss: Build a 'Contact Book' with SQLite — store, retrieve, search, update, delete contacts using JDBC with PreparedStatements. No ORM allowed today!"
+  },
+  {
+    week: 4, day: 27, xp: 100,
+    title: "Modern Java Features",
+    subtitle: "Sealed classes · Records · Text blocks · Pattern matching",
+    learn: ["Text blocks (Java 15+) for multiline strings", "Records (Java 16+) — immutable data carriers", "Sealed classes (Java 17+) for controlled hierarchies", "Pattern matching for instanceof and switch", "Stream.toList() and other recent additions"],
+    practice: ["Refactor old code to use records where appropriate", "Sealed Shape hierarchy with pattern matching switch", "JSON-like output using text blocks"],
+    challenge: "Mini Boss: Redesign the Week 2 Payment system using sealed classes for payment types, records for transaction data, and pattern matching switch for processing logic."
+  },
+  {
+    week: 4, day: 28, xp: 100,
+    title: "🏆 FINAL BOSS — Full Java Project",
+    subtitle: "Build a complete, tested, well-designed Java application",
+    learn: ["Project structure: packages, naming conventions", "Layered architecture: model, service, repository, util", "README writing and code documentation", "Performance considerations and profiling basics", "What to learn next: Spring Boot, Microservices, Kotlin"],
+    practice: ["Set up proper Maven/Gradle project structure", "Apply at least 3 design patterns naturally", "Write tests for all business logic"],
+    challenge: "FINAL BOSS: Build a 'Task Management System' — Tasks with priorities, deadlines, categories. CRUD via console menu. Persistence to file (JSON text). Filter/sort tasks with Streams. Unit tested. Use patterns where natural. This goes in your portfolio."
+  }
+];
+
+let completedDays = JSON.parse(localStorage.getItem('javaquest_completed') || '[]');
+
+function renderDays() {
+  [1,2,3,4].forEach(week => {
+    const container = document.getElementById(`week${week}-days`);
+    const weekDays = days.filter(d => d.week === week);
+    container.innerHTML = weekDays.map(d => `
+      <div class="day-card ${completedDays.includes(d.day) ? 'completed' : ''}" 
+           data-week="${d.week}" data-day="${d.day}">
+        <div class="day-header" onclick="toggleDay(${d.day})">
+          <div class="day-number">DAY ${d.day}</div>
+          <div class="day-info">
+            <div class="day-title">${d.title}</div>
+            <div class="day-subtitle">${d.subtitle}</div>
+          </div>
+          <div class="day-right">
+            <div class="xp-badge">+${d.xp} XP</div>
+            <button class="complete-btn" onclick="toggleComplete(event, ${d.day})">
+              ${completedDays.includes(d.day) ? '✓ DONE' : 'MARK DONE'}
+            </button>
+          </div>
+        </div>
+        <div class="day-content">
+          <div class="content-grid">
+            <div class="content-block">
+              <h4>📚 Learn (60 min)</h4>
+              <ul>${d.learn.map(l => `<li>${l}</li>`).join('')}</ul>
+            </div>
+            <div class="content-block">
+              <h4>⌨ Practice (50 min)</h4>
+              <ul>${d.practice.map(p => `<li>${p}</li>`).join('')}</ul>
+            </div>
+          </div>
+          <div class="challenge-box">
+            <strong>⚔ Daily Challenge (10 min)</strong>
+            ${d.challenge}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  });
+  updateStats();
+}
+
+function toggleDay(dayNum) {
+  const card = document.querySelector(`[data-day="${dayNum}"]`);
+  card.classList.toggle('expanded');
+}
+
+function toggleComplete(e, dayNum) {
+  e.stopPropagation();
+  if (completedDays.includes(dayNum)) {
+    completedDays = completedDays.filter(d => d !== dayNum);
+    showToast(`Day ${dayNum} unmarked`);
+  } else {
+    completedDays.push(dayNum);
+    showToast(`+100 XP! Day ${dayNum} complete! 🎉`);
+  }
+  localStorage.setItem('javaquest_completed', JSON.stringify(completedDays));
+  renderDays();
+}
+
+function updateStats() {
+  const count = completedDays.length;
+  const xp = count * 100;
+  document.getElementById('daysCompleted').textContent = count;
+  document.getElementById('xpCount').textContent = xp;
+  document.getElementById('hrsCount').textContent = count * 2;
+  document.getElementById('xpText').textContent = `${xp} / 2800 XP`;
+  setTimeout(() => {
+    document.getElementById('xpFill').style.width = `${(xp / 2800) * 100}%`;
+  }, 100);
+}
+
+function showWeek(week) {
+  document.querySelectorAll('.week-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.week-tab[data-week="${week}"]`).classList.add('active');
+  document.querySelectorAll('.week-header').forEach(h => h.classList.remove('visible'));
+  document.querySelector(`.week-header[data-week="${week}"]`).classList.add('visible');
+  document.querySelectorAll('.days-grid').forEach(g => g.classList.remove('visible'));
+  document.getElementById(`week${week}-days`).classList.add('visible');
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+renderDays();
+</script>
+</body>
+</html>
